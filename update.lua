@@ -71,11 +71,22 @@ end
 -- Installierte Version auf diesem Rechner (0 = unbekannt)
 function M.localVersion() return tonumber(readFile(VERSION_FILE) or "") or 0 end
 
--- Schnell nachsehen, was im Repo liegt. Kann ein paar Minuten alt sein (Zwischenspeicher von GitHub).
-function M.check()
+-- Commit-ID des neuesten Stands (GitHub-API, nicht zwischengespeichert; 60 Abfragen/h je Server)
+local function latestRef()
+  local sha, err = get("https://api.github.com/repos/" .. REPO .. "/commits/" .. BRANCH, "application/vnd.github.sha")
+  sha = sha and sha:match("^%s*(%x+)%s*$")
+  if sha then return sha end
+  return nil, "Commit-ID nicht abrufbar (" .. tostring(err) .. ")"
+end
+
+-- Nachsehen, was im Repo liegt. Normal: ueber den Zwischenspeicher von GitHub (kann bis 5 min
+-- alt sein, kostet aber nichts). fresh = true: ueber die Commit-ID, sofort aktuell.
+function M.check(fresh)
   local ok, err = configured()
   if not ok then return nil, err end
-  local body, gerr = get(RAW .. REPO .. "/" .. BRANCH .. "/version.txt")
+  local ref = BRANCH
+  if fresh then ref = latestRef() or BRANCH end
+  local body, gerr = get(RAW .. REPO .. "/" .. ref .. "/version.txt")
   if not body then return nil, gerr end
   return parseInfo(body)
 end
@@ -86,9 +97,8 @@ function M.download(role)
   local ok, err = configured()
   if not ok then return nil, err end
   local ref, warn = BRANCH, nil
-  local sha, serr = get("https://api.github.com/repos/" .. REPO .. "/commits/" .. BRANCH, "application/vnd.github.sha")
-  sha = sha and sha:match("^%s*(%x+)%s*$")
-  if sha then ref = sha else warn = "Commit-ID nicht abrufbar (" .. tostring(serr) .. "), nehme " .. BRANCH end
+  local sha, serr = latestRef()
+  if sha then ref = sha else warn = serr .. ", nehme " .. BRANCH end
   local vt, verr = get(RAW .. REPO .. "/" .. ref .. "/version.txt")
   if not vt then return nil, "version.txt: " .. verr end
   local info, ierr = parseInfo(vt)
@@ -155,7 +165,7 @@ local function role()
 end
 
 if args[1] == "pruefen" then
-  local info, err = M.check()
+  local info, err = M.check(true)
   if not info then error("Pruefen fehlgeschlagen: " .. tostring(err), 0) end
   print(("Repo: Version %d, hier: Version %d"):format(info.version, M.localVersion()))
   if info.note then print(info.note) end

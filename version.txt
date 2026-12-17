@@ -1,6 +1,6 @@
 {
-  version = 2,
-  note = "Neu: 'mit <befehl>' schreibt jede Ausgabe nach ausgabe.txt, 'geraete' listet alle Geraete mit Werten (geraete.txt). Blaettern mit edit, hochladen mit up. Jede Datei bekommt ihr eigenes Gist.",
+  version = 3,
+  note = "Update-Symbol oben rechts ist jetzt immer da (grau = aktuell, gelb = neu). PRUEFEN fragt sofort bei GitHub nach. Dazu aus Version 2: 'mit <befehl>' und 'geraete'.",
   files = {
     fc = { "fc.lua", "update.lua", "mit.lua", "geraete.lua" },
     pilot = { "pilot.lua", "up.lua", "update.lua", "mit.lua", "geraete.lua" },

@@ -12,9 +12,10 @@
 --                  Unten "MENUE" antippen: Reglerwerte mit [-]/[+] aendern, speichern, Log.
 --                  Die Textgroesse passt sich der Monitorgroesse an.
 --   Horizont       kuenstlicher Horizont mit Kompassring (oben = Flugrichtung)
---   Update         Gibt es im GitHub-Repo eine neue Version (Abfrage alle 5 min, update.lua), erscheint
---                  oben rechts ein gelbes Symbol. Antippen -> Fenster -> UPDATE: Flug- und Pilotrechner
---                  laden die neue Version und starten neu, auch im Flug (Live-Patch, kurzes Wackeln).
+--   Update         Oben rechts steht ein Symbol (update.lua): grau = aktuell, gelb = neue Version im
+--                  GitHub-Repo (Abfrage beim Start und alle 5 min). Antippen -> Fenster mit PRUEFEN
+--                  (sofort nachsehen) und UPDATE: Flug- und Pilotrechner laden die neue Version und
+--                  starten neu, auch im Flug (Live-Patch, kurzes Wackeln).
 --
 -- Tasten (Tastatur oder Linked Typewriter, die Tasten muessen im Typewriter belegt sein):
 --   F / Strg+F    EIN / AUS (am Flugrechner selbst: Enter / Ende)
@@ -333,7 +334,7 @@ local function drawFlight(cv, L, d)
   cv.fill(1, 1, L.w, 1, K.panel)
   local right = online and (f1(m.hz, "%.0f") .. " Hz") or ""
   local hits = {}
-  local icon = d.upd and d.upd.icon
+  local icon = d.upd and d.upd.lib
   if icon then right = right .. "    " end   -- Platz fuer das Update-Symbol
   if L.compact then
     if not online then st = "KEIN FC" end
@@ -345,7 +346,8 @@ local function drawFlight(cv, L, d)
   cv.text(L.w - #right, 1, right, K.dim, K.panel)
   if icon then
     -- Update-Symbol in der Ecke oben rechts (3 breit, damit es sich gut antippen laesst)
-    cv.text(L.w - 2, 1, " \24 ", K.bg, K.yellow)
+    -- gelb = neue Version da, sonst unauffaellig (Antippen oeffnet trotzdem das Fenster)
+    if d.upd.newer then cv.text(L.w - 2, 1, " \24 ", K.bg, K.yellow) else cv.text(L.w - 2, 1, " \24 ", K.dim, K.dbronze) end
     hits[#hits + 1] = { x1 = L.w - 2, x2 = L.w, y = 1, action = "upd" }
   end
   for x = 1, L.w do cv.put(x, 2, "\140", K.dbronze, K.bg) end
@@ -503,8 +505,9 @@ local function drawUpdate(cv, w, h, d)
   cv.text(2, h - 1, tostring(d.note ~= "" and d.note or u.state or ""):sub(1, w - 2), K.lbronze, K.bg)
   local x = 1
   if u.lib then
-    x = button(x, h, " UPDATE ", "doupdate", K.bg, K.lgreen)
-    button(x, h, " PRUEFEN ", "check")
+    if u.newer then x = button(x, h, " UPDATE ", "doupdate", K.bg, K.lgreen) end
+    x = button(x, h, " PRUEFEN ", "check")
+    if not u.newer and u.avail then cv.text(x, h, "alles aktuell", K.lgreen, K.bg) end
   end
   return hits
 end
@@ -706,7 +709,7 @@ local function run(patchStart)
   local upd = loadUpdater()
   local myVer = upd and upd.localVersion() or 0
   local avail, updErr, updState = nil, nil, nil   -- Stand im Repo / letzter Fehler / Fortschritt
-  local checkNow, updWanted, patchDl = false, false, nil
+  local checkNow, updWanted, patchDl = false, false, nil   -- checkNow: true / "fresh" (ueber Commit-ID)
   local patch
   if patchStart then
     patch = textutils.unserialize(readFile(PATCH_FILE) or "")
@@ -911,7 +914,7 @@ local function run(patchStart)
     local fcVer = fcUpd and tonumber(tel.ver) or 0
     local newer = avail and (avail.version > myVer or (online and fcVer < avail.version))
     local u = { lib = upd ~= nil, avail = avail, err = updErr, state = updState, ver = myVer,
-      fcVer = fcVer, fcUpd = fcUpd, icon = newer and true or false }
+      fcVer = fcVer, fcUpd = fcUpd, newer = newer and true or false }
     return { tel = tel, online = online, vMax = vMax(), cruise = cruise, fwdSoll = soll,
       logOn = logFile ~= nil, note = note, tune = tune, selected = tuneIndex, page = ui.page, upd = u }
   end
@@ -958,7 +961,7 @@ local function run(patchStart)
         elseif a == "hover" then send({ type = "hover" })
         elseif a == "log" then toggleLog()
         elseif a == "upd" then setView("update")
-        elseif a == "check" then checkNow = true; updState = "frage Repo ab ..."
+        elseif a == "check" then checkNow = "fresh"; updState = "frage Repo ab ..."
         elseif a == "doupdate" then
           -- beide Rechner laden ihre Dateien selbst; der Flugrechner haelt dabei weiter die Lage
           note = ""
@@ -1099,15 +1102,17 @@ local function run(patchStart)
   -- Hintergrund: Repo abfragen und auf Knopfdruck die Pilot-Dateien laden (blockiert die Steuerung nicht)
   local function updater()
     local checkT = os.startTimer(3)
+    local first = true
     while true do
       local e, a = os.pullEvent()
-      if e == "timer" and a == checkT then checkNow = true end
+      if e == "timer" and a == checkT then checkNow = first and "fresh" or true; first = false end
       if upd and checkNow then
+        local fresh = checkNow == "fresh"
         checkNow = false
-        local ok, info, err = pcall(upd.check)
+        local ok, info, err = pcall(upd.check, fresh)
         if ok and info then
           avail, updErr = info, nil
-          if updState == "frage Repo ab ..." then updState = ("Repo: Version %d"):format(info.version) end
+          if updState == "frage Repo ab ..." then updState = ("Repo: Version %d (gerade abgefragt)"):format(info.version) end
         else
           updErr = tostring(ok and err or info)
           if updState == "frage Repo ab ..." then updState = nil end

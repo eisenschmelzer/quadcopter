@@ -132,9 +132,11 @@ Zertifikat – curl nehmen.
 Das Repo enthält fc.lua, pilot.lua, up.lua, update.lua und `version.txt` (Versionsnummer,
 Notiz, welche Dateien auf welchen Rechner gehören). Lesen braucht kein Token.
 
-**Im Flug (Live-Patch):** Gibt es eine neue Version (der Pilot fragt alle 5 min nach), erscheint
-oben rechts auf dem Hauptmonitor ein gelbes Symbol **↑**. Antippen → Fenster mit Versionen und
-Notiz → **UPDATE**. Dann:
+**Im Flug (Live-Patch):** Oben rechts auf dem Hauptmonitor steht ein Symbol **↑**: grau = aktuell,
+gelb = neue Version im Repo. Der Pilot fragt beim Start und alle 5 min nach; GitHub hält die
+Datei bis zu 5 min im Zwischenspeicher. Antippen → Fenster mit Versionen und Notiz →
+**PRUEFEN** fragt sofort (am Zwischenspeicher vorbei) nach, **UPDATE** erscheint, wenn es etwas
+Neues gibt. Nach UPDATE:
 1. Flug- und Pilotrechner laden ihre Dateien im Hintergrund (die Regelung läuft weiter) und
    prüfen, dass sie sich übersetzen lassen.
 2. Der Flugrechner schreibt seinen Zustand nach `fc.patch` (Soll-Stelle, Zielhöhe, Kurs,
