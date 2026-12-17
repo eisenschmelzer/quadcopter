@@ -1,0 +1,8 @@
+{
+  version = 1,
+  note = "Live-Update: Symbol oben rechts am Hauptmonitor. Logs per Gist mit fester ID.",
+  files = {
+    fc = { "fc.lua", "update.lua" },
+    pilot = { "pilot.lua", "up.lua", "update.lua" },
+  },
+}
