@@ -29,6 +29,13 @@
 | `update` | neue Version aus dem GitHub-Repo holen (danach `fc` / `pilot` neu starten) |
 | `update pruefen` | nur anzeigen, welche Version im Repo liegt |
 | `update zurueck` | vorige Version wiederherstellen (aus den `.bak`-Dateien) |
+| `mit <befehl>` | Befehl ausführen und alles, was er anzeigt, nach `ausgabe.txt` schreiben (auch Weggescrolltes) |
+| `geraete` / `geraete <typ>` | alle Geräte mit Typ, Befehlen und aktuellen Werten nach `geraete.txt` |
+| `edit <datei>` | Datei ansehen und blättern (Pfeile, Bild hoch/runter), Strg → Exit |
+| `up <datei>` | Datei hochladen, damit Claude sie lesen kann (jede Datei hat ihr eigenes Gist) |
+
+Ausgaben lassen sich in CC nicht kopieren: stattdessen `mit …` oder `geraete`, dann `up ausgabe.txt`
+bzw. `up geraete.txt` (nur auf dem Pilotrechner, dort liegt das Token) und Claude Bescheid sagen.
 
 ## Tasten
 
@@ -82,6 +89,8 @@ Der Linked Typewriter schickt jede Taste an **beide** Rechner. Er blockiert in M
 | quad_log.csv | Pilotrechner | Mess-Log (L), hochladen mit `up` |
 | .gist_token | Pilotrechner | GitHub-Token nur für Gists (für `up`), geheim halten |
 | .gist_id | Pilotrechner | ID des Log-Gists und seine Dateinamen (löschen = nächstes `up` legt ein neues an) |
+| .gist_&lt;datei&gt; | Pilotrechner | dasselbe für andere hochgeladene Dateien, z. B. `.gist_geraete.txt` |
+| ausgabe.txt / geraete.txt | beide | Mitschrift von `mit` / Bericht von `geraete` |
 | .version | beide | installierte Programmversion |
 | *.bak, .update_files | beide | vorige Version (für `update zurueck` und automatisches Zurück) |
 | fc.patch / pilot.patch | Flug- / Pilotrechner | Zustand während eines Live-Updates (nur Sekunden lang da) |

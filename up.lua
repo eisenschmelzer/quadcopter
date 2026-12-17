@@ -4,8 +4,9 @@
 --
 -- Gibt es die Datei .gist_token (GitHub-Token nur mit dem Recht "Gists: Read and write"),
 -- kommt die Datei zuerst als geheimes GitHub-Gist hoch: alle Teile als Dateien in EINEM Gist.
--- Die Gist-ID steht danach in .gist_id: jedes weitere 'up' ueberschreibt DASSELBE Gist (GitHub
--- behaelt alte Staende als Revisionen). 'up neu' legt ein neues Gist an.
+-- Je Dateiname gibt es ein eigenes festes Gist (ID in .gist_<datei>, fuer das Log .gist_id):
+-- jedes weitere 'up' derselben Datei ueberschreibt DASSELBE Gist (GitHub behaelt alte Staende
+-- als Revisionen). 'up neu' legt ein neues Gist an.
 -- Sonst / bei Fehler der Reihe nach pastes.dev, dpaste.com, paste.rs und pastebin.com, mit der
 -- genauen Fehlermeldung. Grosse Dateien werden in Teile zu 400 KB zerlegt.
 
@@ -115,8 +116,9 @@ local function jsonString(s)
   end) .. '"'
 end
 
--- .gist_id: Zeile 1 die ID, danach die Dateinamen im Gist (die alten werden beim Ueberschreiben geloescht)
-local ID_FILE = ".gist_id"
+-- Zeile 1 die ID, danach die Dateinamen im Gist (die alten werden beim Ueberschreiben geloescht).
+-- Ein Gist je hochgeladener Datei, damit z. B. geraete.txt nicht das Flug-Log ersetzt.
+local ID_FILE = fs.getName(path) == "quad_log.csv" and ".gist_id" or (".gist_" .. fs.getName(path))
 local fixedId, oldNames = nil, {}
 if token and not newGist and fs.exists(ID_FILE) then
   local f = fs.open(ID_FILE, "r")
